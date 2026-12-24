@@ -28,22 +28,26 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
-
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep route-level UI in React components and use the shared API client for relative `/api` requests. Each route handles loading, error, empty, and populated states.
+- Logic tier decision: Keep Express routes thin and put input validation and business logic in services. Return deliberate 4xx responses for invalid input or missing records.
+- Data tier decision: Enforce required fields and sensible defaults in Mongoose schemas. Keep seed data representative and idempotent without deleting unrelated records.
+- Activity tracking approach: Validate `userId`, `teamId`, activity type, and minutes; confirm referenced records exist; persist the user and team references, computed points, and `occurredAt`.
+- Team management approach: Require a team name; preserve submitted name and mascot; default members to an empty array and validate submitted member references.
+- Leaderboard approach: Sum activity points by team, sort highest first, and return `teamName`, `totalPoints`, and a 1-based `rank`.
+- Workout suggestions approach: Find the user by email and recommend a workout matching their goal or recent activity, with an explanatory reason. Return a deliberate 4xx for an unknown email.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the focused contract suites during implementation, then the aggregate backend suite and both builds as regression checks.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+- Backend regression command: `npm test --prefix octofit-tracker/backend`
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+
+Baseline before implementation:
+
+- Backend: 8 failures total; 4 data-contract failures for missing required model fields and 4 API-contract failures for incomplete activity/team creation, an empty leaderboard, and workout suggestions without the expected match reason. The seed/idempotency data test passed.
+- Frontend: 15 failures; expected route content and user-specific workout requests are missing, as are loading states, meaningful empty states, and accessible error alerts across the four routes.
